@@ -11,14 +11,17 @@ from globus_mcp_xpcs.context import lifespan
 from globus_mcp_xpcs.services.compute.registry import register_compute
 from globus_mcp_xpcs.services.transfer.registry import register_transfer
 from globus_mcp_xpcs.services.xpcs.registry import register_xpcs_tools
+from globus_mcp_xpcs.services.diagnostics.registry import register_diagnostic_tools
 
 log = logging.getLogger(__name__)
 service_registry = {
     "compute": register_compute,
     "transfer": register_transfer,
     "xpcs": register_xpcs_tools,
+    "diagnostics": register_diagnostic_tools,
 }
-services = ["transfer", "compute", "xpcs"]
+services = ["transfer", "compute", "xpcs", "diagnostics"]
+default_services = ["transfer", "compute", "xpcs"]
 transports = ["streamable-http", "stdio"]
 
 
@@ -50,7 +53,7 @@ def parse_arguments() -> argparse.Namespace:
         "--services",
         nargs="+",
         choices=services,
-        default=services,
+        default=default_services,
         help="Globus services to install tools for. Defaults to all services.",
     )
     parser.add_argument(
@@ -89,9 +92,11 @@ def main() -> None:
     _configure_console_logging()
 
     config_path = args.config or config.USER_CONFIG_PATH
-    log.info("Using config file: %s", config_path)
+    log.info(f"Using config file: {config_path}")
     config.load_user_config(config_path)
     config.set_mcp_transfer_acls_enabled(not args.disable_mcp_transfer_acls)
+
+    log.info(f"Using Services: {args.services}")
 
     mcp = FastMCP(
         "Globus MCP Server",

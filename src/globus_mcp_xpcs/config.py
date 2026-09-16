@@ -36,6 +36,18 @@ COMPUTE_ENDPOINTS: list[dict[str, Any]] = [
             "nodes_per_block": 1,
             "max_blocks": 5,
         },
+    },
+    {
+      "uuid": "4b116d3c-1703-4f8f-9f6f-39921e5864df",
+      "display_name": "Compute Tutorial Endpoint",
+      "description": "Globus Tutorial Endpoint for testing.",
+      "filesystem": "compute_tutorial",
+      "allowed_basepaths": [
+        {
+          "path": "/~/",
+          "permissions": "r"
+        }
+      ]
     }
 ]
 
@@ -83,6 +95,56 @@ COLLECTIONS: list[dict[str, Any]] = [
             },
         ],
     },
+    {
+      "type": "collection",
+      "uuid": "e5367f05-b8eb-4c19-91d8-0628fcbbaf74",
+      "display_name": "Nick Source Data",
+      "filesystem": "tutorial",
+      "description": "Nick's experimental source data example",
+      "collection_basepath": "/",
+      "allowed_basepaths": [
+        {
+          "path": "/",
+          "permissions": "rw"
+        },
+        {
+          "path": "/godata/",
+          "permissions": "r"
+        }
+      ]
+    },
+    {
+      "type": "collection",
+      "uuid": "9a37ff66-46c9-4567-abda-9fda7c7a1d0c",
+      "display_name": "Nicks staging location",
+      "filesystem": "tutorial",
+      "description": "A mock staging location as a stand-in for eagle/polaris",
+      "collection_basepath": "/",
+      "allowed_basepaths": [
+        {
+          "path": "/agentic-testing/",
+          "permissions": "rw"
+        }
+      ]
+    },
+    {
+      "type": "collection",
+      "uuid": "6c54cade-bde5-45c1-bdea-f4bd71dba2cc",
+      "display_name": "Globus Tutorial Endpoint 1",
+      "filesystem": "tutorial",
+      "description": "The Globus Tutorial Endpoint",
+      "collection_basepath": "~/",
+      "allowed_basepaths": [
+        {
+          "path": "/",
+          "permissions": "r"
+        },
+        {
+          "path": "/~/",
+          "permissions": "rw"
+        }
+      ]
+    }
 ]
 
 

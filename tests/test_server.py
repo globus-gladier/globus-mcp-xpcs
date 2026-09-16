@@ -3,7 +3,7 @@ from unittest.mock import ANY, Mock, patch
 
 import pytest
 
-from globus_mcp_xpcs.server import main, services
+from globus_mcp_xpcs.server import default_services, main, services
 from tests.utils import random_string
 
 
@@ -32,7 +32,7 @@ def test_run_server_default(mock_fastmcp: Mock):
                             host="127.0.0.1",
                             port=8000,
                         )
-                        for service in services:
+                        for service in default_services:
                             service_registry[service].assert_called_once_with(mcp_instance)
                         mcp_instance.run.assert_called_once_with(transport="streamable-http")
 
@@ -109,7 +109,7 @@ def test_run_server_with_host_and_port(mock_fastmcp: Mock):
                             host="0.0.0.0",
                             port=9000,
                         )
-                        for service in services:
+                        for service in default_services:
                             service_registry[service].assert_called_once_with(mcp_instance)
 
                         mcp_instance.run.assert_called_once_with(transport="streamable-http")
@@ -135,7 +135,7 @@ def test_run_server_with_stdio_transport(mock_fastmcp: Mock):
                             Path("~/.globus-mcp-xpcs.json").expanduser()
                         )
                         mock_set_acls.assert_called_once_with(True)
-                        for service in services:
+                        for service in default_services:
                             service_registry[service].assert_called_once_with(mcp_instance)
 
                         mcp_instance.run.assert_called_once_with(transport="stdio")
@@ -159,7 +159,7 @@ def test_run_server_with_custom_config_path(mock_fastmcp: Mock):
                         mock_configure_logging.assert_called_once_with()
                         mock_load_config.assert_called_once_with(Path("/tmp/custom-config.json"))
                         mock_set_acls.assert_called_once_with(True)
-                        for service in services:
+                        for service in default_services:
                             service_registry[service].assert_called_once_with(mcp_instance)
                         mcp_instance.run.assert_called_once_with(transport="streamable-http")
 
@@ -184,6 +184,6 @@ def test_run_server_with_disable_mcp_acls(mock_fastmcp: Mock):
                             Path("~/.globus-mcp-xpcs.json").expanduser()
                         )
                         mock_set_acls.assert_called_once_with(False)
-                        for service in services:
+                        for service in default_services:
                             service_registry[service].assert_called_once_with(mcp_instance)
                         mcp_instance.run.assert_called_once_with(transport="streamable-http")
