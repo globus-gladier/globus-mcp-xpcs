@@ -82,3 +82,7 @@ class TransferEndpointList(TransferList):
 
 class TransferEventList(TransferList):
     data: list[TransferEvent] = Field(description="Set of transfer task events")
+
+
+class TransferTaskList(TransferList):
+    data: list[dict[str, Any]] = Field(description="Set of transfer tasks")

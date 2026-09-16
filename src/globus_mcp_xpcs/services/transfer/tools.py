@@ -20,6 +20,7 @@ from globus_mcp_xpcs.services.transfer.schemas import (
     TransferDirectoryListing,
     TransferEvent,
     TransferEventList,
+    TransferTaskList,
     TransferTaskProgress,
 )
 
@@ -222,28 +223,25 @@ def globus_transfer_get_task_events(
     return _format_task_events_response(res)
 
 
-def globus_transfer_get_task_progress(
+def globus_transfer_get_task(
     task_id: Annotated[str, Field(description="ID of the task")],
     ctx: Context[ServerSession, GlobusContext],
 ) -> TransferTaskProgress:
-    """Wait for a transfer task to make progress, then return its status and recent events.
+    """
+    Get information about an individual transfer task. Returns no event information.
 
-    The tool returns once the task finishes or the timeout expires.
     """
     client = get_transfer_client(ctx)
     try:
         res = client.get_task(task_id)
         return TransferTaskProgress(
-            task_id=res.data["task_id"],
+            task_id=task_id,
             completed=res.data.get("status", "").upper() in {"SUCCEEDED", "FAILED"},
             task=res.data,
             events=[],
         )
     except globus_sdk.GlobusAPIError as e:
         raise ToolError(f"Failed to get task progress: {e}") from e
-    except Exception as e:
-        log.exception("Unexpected error during transfer task progress retrieval")
-        raise ToolError(f"Unexpected error during transfer task progress retrieval: {e}") from e
 
 
 def globus_transfer_task_list(
@@ -252,25 +250,18 @@ def globus_transfer_task_list(
         int,
         Field(description="Maximum number of results to return."),
     ] = 10,
-) -> TransferTaskProgress:
-    """
-    limit (int | MissingType) - limit the number of results
-    offset (int | MissingType) -  offset used in paging
-    """
+) -> TransferTaskList:
+    """List transfer tasks visible to the current Globus identity."""
     client = get_transfer_client(ctx)
     try:
         res = client.task_list(limit=limit)
-        return TransferTaskProgress(
-            task_id=res.data["task_id"],
-            completed=res.data.get("status", "").upper() in {"SUCCEEDED", "FAILED"},
-            task=res.data,
-            events=[],
-        )
+        tasks = [dict(task) for task in res]
+        return TransferTaskList(offset=0, limit=limit, data=tasks)
     except globus_sdk.GlobusAPIError as e:
-        raise ToolError(f"Failed to get task progress: {e}") from e
+        raise ToolError(f"Failed to list transfer tasks: {e}") from e
     except Exception as e:
-        log.exception("Unexpected error during transfer task progress retrieval")
-        raise ToolError(f"Unexpected error during transfer task progress retrieval: {e}") from e
+        log.exception("Unexpected error during transfer task list retrieval")
+        raise ToolError(f"Unexpected error during transfer task list retrieval: {e}") from e
 
 
 def globus_transfer_list_directory(
@@ -365,7 +356,7 @@ def list_collections() -> list[CollectionInfo]:
 ALL_TRANSFER_TOOLS: list[Callable[..., Any]] = [
     globus_transfer_submit_task,
     globus_transfer_get_task_events,
-    globus_transfer_get_task_progress,
+    globus_transfer_get_task,
     globus_transfer_task_list,
     globus_transfer_list_directory,
     list_collections,
