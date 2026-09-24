@@ -9,9 +9,9 @@ from globus_mcp_xpcs import config
 from globus_mcp_xpcs.auth import is_client_creds_set
 from globus_mcp_xpcs.context import lifespan
 from globus_mcp_xpcs.services.compute.registry import register_compute
+from globus_mcp_xpcs.services.diagnostics.registry import register_diagnostic_tools
 from globus_mcp_xpcs.services.transfer.registry import register_transfer
 from globus_mcp_xpcs.services.xpcs.registry import register_xpcs_tools
-from globus_mcp_xpcs.services.diagnostics.registry import register_diagnostic_tools
 
 log = logging.getLogger(__name__)
 service_registry = {
@@ -23,28 +23,33 @@ service_registry = {
 services = ["transfer", "compute", "xpcs", "diagnostics"]
 default_services = ["transfer", "compute", "xpcs"]
 transports = ["streamable-http", "stdio"]
+log_levels = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 
-def _configure_console_logging() -> None:
+def _configure_console_logging(log_level: str = "INFO", other_service_log_level: str = "INFO") -> None:
     logging.config.dictConfig(
         {
             "version": 1,
+            "disable_existing_loggers": False,
             "formatters": {
                 "basic": {"format": "[%(levelname)s] %(name)s::%(funcName)s() %(message)s"}
             },
             "handlers": {
                 "console": {
                     "class": "logging.StreamHandler",
-                    "level": "DEBUG",
+                    "level": log_level,
                     "formatter": "basic",
-                }
+                },
+                "discard": {"class": "logging.NullHandler"},
             },
             "loggers": {
-                "globus_mcp_xpcs": {"level": "DEBUG", "handlers": ["console"]},
+                "globus_mcp_xpcs": {"level": log_level, "handlers": ["console"]},
+                "mcp": {"level": other_service_log_level, "handlers": ["console"]},
             },
+            "root": {"level": "WARNING", "handlers": ["discard"]},
         }
     )
-    log.debug("Console logging configured.")
+    log.debug(f"Console logging configured, set level to {log_level}")
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -74,6 +79,12 @@ def parse_arguments() -> argparse.Namespace:
         help="Transport for MCP server. Defaults to streamable-http.",
     )
     parser.add_argument(
+        "--log-level",
+        choices=log_levels,
+        default="DEBUG",
+        help="Python logging level. Defaults to DEBUG.",
+    )
+    parser.add_argument(
         "--config",
         type=Path,
         help="Path to a JSON config file. Defaults to ~/.globus-mcp-xpcs.json.",
@@ -89,8 +100,6 @@ def parse_arguments() -> argparse.Namespace:
 def main() -> None:
     args = parse_arguments()
 
-    _configure_console_logging()
-
     config_path = args.config or config.USER_CONFIG_PATH
     log.info(f"Using config file: {config_path}")
     config.load_user_config(config_path)
@@ -104,7 +113,10 @@ def main() -> None:
         lifespan=lifespan,
         host=args.host,
         port=args.port,
+        log_level=args.log_level,
     )
+
+    _configure_console_logging(args.log_level)
 
     if is_client_creds_set() is False:
         log.critical(
