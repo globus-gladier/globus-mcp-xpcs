@@ -8,6 +8,38 @@ from tests.utils import random_string
 
 
 @patch("globus_mcp_xpcs.server.FastMCP")
+def test_run_server_with_require_auth(mock_fastmcp: Mock, monkeypatch: pytest.MonkeyPatch):
+    token = random_string()
+    monkeypatch.setenv("MCP_AUTH_TOKEN", token)
+    with patch("globus_mcp_xpcs.server._configure_console_logging"):
+        with patch("globus_mcp_xpcs.server.config.load_user_config"):
+            with patch("globus_mcp_xpcs.server.config.set_mcp_transfer_acls_enabled"):
+                with patch.dict(
+                    "globus_mcp_xpcs.server.service_registry", {s: Mock() for s in services}
+                ):
+                    args = ["globus-mcp", "--require-auth"]
+                    with patch("sys.argv", args):
+                        main()
+
+                        _, kwargs = mock_fastmcp.call_args
+                        assert kwargs["auth"] is not None
+                        assert str(kwargs["auth"].resource_server_url) == "http://127.0.0.1:8000/"
+                        assert kwargs["token_verifier"] is not None
+
+
+@patch("globus_mcp_xpcs.server.FastMCP")
+def test_run_server_with_require_auth_missing_token(
+    mock_fastmcp: Mock, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.delenv("MCP_AUTH_TOKEN", raising=False)
+    with patch("globus_mcp_xpcs.server.config.load_user_config"):
+        args = ["globus-mcp", "--require-auth"]
+        with patch("sys.argv", args):
+            with pytest.raises(ValueError, match="MCP_AUTH_TOKEN"):
+                main()
+
+
+@patch("globus_mcp_xpcs.server.FastMCP")
 def test_run_server_default(mock_fastmcp: Mock):
     mcp_instance = mock_fastmcp.return_value
     with patch("globus_mcp_xpcs.server._configure_console_logging") as mock_configure_logging:
@@ -32,6 +64,8 @@ def test_run_server_default(mock_fastmcp: Mock):
                             host="127.0.0.1",
                             port=8000,
                             log_level="DEBUG",
+                            auth=None,
+                            token_verifier=None,
                         )
                         for service in default_services:
                             service_registry[service].assert_called_once_with(mcp_instance)
@@ -118,6 +152,8 @@ def test_run_server_with_host_and_port(mock_fastmcp: Mock):
                             host="0.0.0.0",
                             port=9000,
                             log_level="INFO",
+                            auth=None,
+                            token_verifier=None,
                         )
                         for service in default_services:
                             service_registry[service].assert_called_once_with(mcp_instance)

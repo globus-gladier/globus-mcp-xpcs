@@ -7,6 +7,7 @@ from mcp.server.fastmcp import FastMCP
 
 from globus_mcp_xpcs import config
 from globus_mcp_xpcs.auth import is_client_creds_set
+from globus_mcp_xpcs.client_auth import StaticTokenVerifier, build_auth_settings
 from globus_mcp_xpcs.context import lifespan
 from globus_mcp_xpcs.services.compute.registry import register_compute
 from globus_mcp_xpcs.services.diagnostics.registry import register_diagnostic_tools
@@ -96,6 +97,13 @@ def parse_arguments() -> argparse.Namespace:
         action="store_true",
         help="Disable MCP ACL checks for transfer operations.",
     )
+    parser.add_argument(
+        "--require-auth",
+        action="store_true",
+        help="Require connecting clients to present the bearer token from the MCP_AUTH_TOKEN "
+        "environment variable (e.g. generated with `openssl rand -hex 32`) before calling "
+        "tools.",
+    )
     return parser.parse_args()
 
 
@@ -109,6 +117,12 @@ def main() -> None:
 
     log.info(f"Using Services: {args.services}")
 
+    token_verifier = None
+    auth_settings = None
+    if args.require_auth:
+        token_verifier = StaticTokenVerifier()
+        auth_settings = build_auth_settings(f"http://{args.host}:{args.port}")
+
     mcp = FastMCP(
         "Globus MCP Server",
         stateless_http=True,
@@ -116,6 +130,8 @@ def main() -> None:
         host=args.host,
         port=args.port,
         log_level=args.log_level,
+        auth=auth_settings,
+        token_verifier=token_verifier,
     )
 
     _configure_console_logging(args.log_level)

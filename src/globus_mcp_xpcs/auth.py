@@ -1,6 +1,9 @@
+import logging
 import os
 
 import globus_sdk
+
+log = logging.getLogger(__name__)
 
 DEFAULT_CLIENT_ID = "f2a9c08a-4a6c-4524-936f-a4ec4fabb9bd"
 
