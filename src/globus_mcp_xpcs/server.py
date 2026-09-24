@@ -48,6 +48,7 @@ def _configure_console_logging(
             "loggers": {
                 "globus_mcp_xpcs": {"level": log_level, "handlers": ["console"]},
                 "mcp": {"level": other_service_log_level, "handlers": ["console"]},
+                "mcp.server": {"level": "WARNING", "handlers": ["console"]},
             },
             "root": {"level": "WARNING", "handlers": ["discard"]},
         }
@@ -109,6 +110,7 @@ def parse_arguments() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_arguments()
+    _configure_console_logging(args.log_level)
 
     config_path = args.config or config.USER_CONFIG_PATH
     log.info(f"Using config file: {config_path}")
@@ -120,7 +122,10 @@ def main() -> None:
     token_verifier = None
     auth_settings = None
     if args.require_auth:
-        log.info("Authentication enabled. Clients must present the bearer token from the MCP_AUTH_TOKEN environment variable.")
+        log.info(
+            "Authentication enabled. Clients must present the bearer token from the "
+            "MCP_AUTH_TOKEN environment variable."
+        )
         token_verifier = StaticTokenVerifier()
         auth_settings = build_auth_settings(f"http://{args.host}:{args.port}")
     else:
@@ -136,8 +141,6 @@ def main() -> None:
         auth=auth_settings,
         token_verifier=token_verifier,
     )
-
-    _configure_console_logging(args.log_level)
 
     if is_client_creds_set() is False:
         log.critical(
