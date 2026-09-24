@@ -2,7 +2,7 @@
 help:
 	@echo "Available targets:"
 	@echo "  build        - Build the Podman container image"
-	@echo "  run          - Run the Podman container (optional CONFIG_FILE and EXTRA_SERVICES)"
+	@echo "  run          - Run the Podman container (optional CONFIG_FILE, EXTRA_SERVICES, MCP_AUTH_TOKEN)"
 	@echo "  sync         - Install dependencies"
 	@echo "  format       - Format and fix code"
 	@echo "  format-check - Check code formatting"
@@ -15,6 +15,7 @@ help:
 CONTAINER_IMAGE ?= globus-mcp-xpcs:local
 GLOBUS_CLIENT_ID ?=
 GLOBUS_CLIENT_SECRET ?=
+MCP_AUTH_TOKEN ?=
 CONFIG_FILE ?=
 EXTRA_SERVICES ?=
 
@@ -32,6 +33,7 @@ run:
 		$(CONFIG_VOLUME) \
 		--env GLOBUS_CLIENT_ID=$(GLOBUS_CLIENT_ID) \
 		--env GLOBUS_CLIENT_SECRET=$(GLOBUS_CLIENT_SECRET) \
+		--env MCP_AUTH_TOKEN=$(MCP_AUTH_TOKEN) \
 		--env EXTRA_SERVICES="$(EXTRA_SERVICES)" \
 		$(CONTAINER_IMAGE)
 

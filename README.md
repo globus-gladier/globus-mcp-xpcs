@@ -123,3 +123,41 @@ export EXTRA_SERVICES="diagnostics"
 make build
 make run
 ```
+
+### Securing the MCP Server
+
+If you're concerned about unauthorized MCP calls to the server, it can be secured with a shared token. You can generate the token and share it with your clients:
+
+```
+export MCP_AUTH_TOKEN="$(openssl rand -hex 32)"
+```
+
+Then run the server with the `--require-auth` flag:
+
+```
+globus-mcp-xpcs --require-auth
+```
+
+When building and running the podman container, the auth token is automatically picked up if it is present as an env variable.
+
+#### Setting up the client
+
+Clients must also be configured to pass the token we generated above with each request. Not doing so will result in request rejections with a 401 status.
+
+Add an `Authorization: Bearer <token>` header to the client's HTTP configuration:
+
+```json
+{
+  "mcpServers": {
+    "globus-mcp-xpcs": {
+      "type": "http",
+      "url": "http://my-server-url:8000/mcp",
+      "headers": {
+        "Authorization": "Bearer <token>"
+      }
+    }
+  }
+}
+```
+
+

@@ -120,8 +120,11 @@ def main() -> None:
     token_verifier = None
     auth_settings = None
     if args.require_auth:
+        log.info("Authentication enabled. Clients must present the bearer token from the MCP_AUTH_TOKEN environment variable.")
         token_verifier = StaticTokenVerifier()
         auth_settings = build_auth_settings(f"http://{args.host}:{args.port}")
+    else:
+        log.info("Authentication disabled. All clients allowed to connect without a bearer token.")
 
     mcp = FastMCP(
         "Globus MCP Server",
