@@ -26,7 +26,9 @@ transports = ["streamable-http", "stdio"]
 log_levels = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 
-def _configure_console_logging(log_level: str = "INFO", other_service_log_level: str = "INFO") -> None:
+def _configure_console_logging(
+    log_level: str = "INFO", other_service_log_level: str = "INFO"
+) -> None:
     logging.config.dictConfig(
         {
             "version": 1,

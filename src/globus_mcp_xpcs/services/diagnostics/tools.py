@@ -20,9 +20,9 @@ def add_numbers(x: int, y: int) -> int:
 
 
 def coin_flip_and_raise() -> str:
-
     """Return heads or raise an exception when the coin lands tails."""
     import random
+
     result = random.choice(("heads", "tails"))
     if result == "tails":
         raise RuntimeError("Diagnostic coin flip landed tails")
@@ -37,15 +37,15 @@ def diagnostics_run_simple_compute_function(
     ],
 ) -> dict[str, Any]:
     """
-        Diagnostic tool to run a simple compute function that adds two numbers. This is a useful
-        way to check the configuration of a given Compute Endpoint, and ensure there are no auth
-        issues for the current configuration.
+    Diagnostic tool to run a simple compute function that adds two numbers. This is a useful
+    way to check the configuration of a given Compute Endpoint, and ensure there are no auth
+    issues for the current configuration.
 
-        Use the tutorial endpoint if no other endpoint is specified.
+    Use the tutorial endpoint if no other endpoint is specified.
 
-        The returned values for a, b, and expected sum should be compared against the results of
-        the remote compute function, which needs to be checked with the task ID returned using the
-        compute tools to inspect the returned task ID.
+    The returned values for a, b, and expected sum should be compared against the results of
+    the remote compute function, which needs to be checked with the task ID returned using the
+    compute tools to inspect the returned task ID.
 
     """
     gcc = get_compute_client(ctx)
