@@ -20,7 +20,7 @@ def test_run_server_default(mock_fastmcp: Mock):
                 ) as service_registry:
                     with patch("sys.argv", ["globus-mcp"]):
                         main()
-                        mock_configure_logging.assert_called_once_with()
+                        mock_configure_logging.assert_called_once_with("DEBUG")
                         mock_load_config.assert_called_once_with(
                             Path("~/.globus-mcp-xpcs.json").expanduser()
                         )
@@ -31,6 +31,7 @@ def test_run_server_default(mock_fastmcp: Mock):
                             lifespan=ANY,
                             host="127.0.0.1",
                             port=8000,
+                            log_level="DEBUG",
                         )
                         for service in default_services:
                             service_registry[service].assert_called_once_with(mcp_instance)
@@ -53,7 +54,7 @@ def test_run_server_with_select_services(mock_fastmcp: Mock, registered: list[st
                     with patch("sys.argv", args):
                         main()
 
-                        mock_configure_logging.assert_called_once_with()
+                        mock_configure_logging.assert_called_once_with("DEBUG")
                         mock_load_config.assert_called_once_with(
                             Path("~/.globus-mcp-xpcs.json").expanduser()
                         )
@@ -93,11 +94,19 @@ def test_run_server_with_host_and_port(mock_fastmcp: Mock):
                 with patch.dict(
                     "globus_mcp_xpcs.server.service_registry", {s: Mock() for s in services}
                 ) as service_registry:
-                    args = ["globus-mcp", "--host", "0.0.0.0", "--port", "9000"]
+                    args = [
+                        "globus-mcp",
+                        "--host",
+                        "0.0.0.0",
+                        "--port",
+                        "9000",
+                        "--log-level",
+                        "INFO",
+                    ]
                     with patch("sys.argv", args):
                         main()
 
-                        mock_configure_logging.assert_called_once_with()
+                        mock_configure_logging.assert_called_once_with("INFO")
                         mock_load_config.assert_called_once_with(
                             Path("~/.globus-mcp-xpcs.json").expanduser()
                         )
@@ -108,6 +117,7 @@ def test_run_server_with_host_and_port(mock_fastmcp: Mock):
                             lifespan=ANY,
                             host="0.0.0.0",
                             port=9000,
+                            log_level="INFO",
                         )
                         for service in default_services:
                             service_registry[service].assert_called_once_with(mcp_instance)
@@ -130,7 +140,7 @@ def test_run_server_with_stdio_transport(mock_fastmcp: Mock):
                     with patch("sys.argv", args):
                         main()
 
-                        mock_configure_logging.assert_called_once_with()
+                        mock_configure_logging.assert_called_once_with("DEBUG")
                         mock_load_config.assert_called_once_with(
                             Path("~/.globus-mcp-xpcs.json").expanduser()
                         )
@@ -156,7 +166,7 @@ def test_run_server_with_custom_config_path(mock_fastmcp: Mock):
                     with patch("sys.argv", args):
                         main()
 
-                        mock_configure_logging.assert_called_once_with()
+                        mock_configure_logging.assert_called_once_with("DEBUG")
                         mock_load_config.assert_called_once_with(Path("/tmp/custom-config.json"))
                         mock_set_acls.assert_called_once_with(True)
                         for service in default_services:
@@ -179,7 +189,7 @@ def test_run_server_with_disable_mcp_acls(mock_fastmcp: Mock):
                     with patch("sys.argv", args):
                         main()
 
-                        mock_configure_logging.assert_called_once_with()
+                        mock_configure_logging.assert_called_once_with("DEBUG")
                         mock_load_config.assert_called_once_with(
                             Path("~/.globus-mcp-xpcs.json").expanduser()
                         )

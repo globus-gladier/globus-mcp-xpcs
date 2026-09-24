@@ -37,7 +37,7 @@ def test_run_xpcs_boost_corr_submits_one_job(mock_ctx: Mock):
             raw_files=[valid_raw],
             qmap="/path/to/qmap.hdf",
             ctx=mock_ctx,
-            compute_endpoint_id="endpoint-1",
+            endpoint_id="endpoint-1",
         )
 
     assert res.task_ids == ["task-1"]
@@ -64,7 +64,7 @@ def test_run_xpcs_boost_corr_rejects_path_not_in_allowed_basepaths(mock_ctx: Moc
                 raw_files=["/tmp/other/raw-1.h5"],
                 qmap="/path/to/qmap.hdf",
                 ctx=mock_ctx,
-                compute_endpoint_id="endpoint-1",
+                endpoint_id="endpoint-1",
             )
 
 
@@ -95,7 +95,7 @@ def test_run_xpcs_boost_corr_missing_task_id_raises(mock_ctx: Mock):
                 ],
                 qmap="/path/to/qmap.hdf",
                 ctx=mock_ctx,
-                compute_endpoint_id="endpoint-1",
+                endpoint_id="endpoint-1",
             )
 
 
@@ -129,7 +129,7 @@ def test_run_xpcs_boost_corr_missing_task_group_id_raises(mock_ctx: Mock):
                 ],
                 qmap="/path/to/qmap.hdf",
                 ctx=mock_ctx,
-                compute_endpoint_id="endpoint-1",
+                endpoint_id="endpoint-1",
             )
 
 

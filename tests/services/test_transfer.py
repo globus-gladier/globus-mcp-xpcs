@@ -15,10 +15,11 @@ from globus_mcp_xpcs.services.transfer.registry import register_transfer
 from globus_mcp_xpcs.services.transfer.tools import (
     ALL_TRANSFER_TOOLS,
     _list_directory_entries_cached,
+    globus_transfer_get_task,
     globus_transfer_get_task_events,
-    globus_transfer_get_task_progress,
     globus_transfer_list_directory,
     globus_transfer_submit_task,
+    globus_transfer_task_list,
     list_collections,
 )
 from tests.utils import random_string
@@ -209,13 +210,13 @@ def test_globus_transfer_get_task_events_api_error(mock_ctx: Mock, mock_client: 
         globus_transfer_get_task_events(task_id=str(uuid.uuid4()), limit=10, offset=0, ctx=mock_ctx)
 
 
-def test_globus_transfer_get_task_progress(mock_ctx: Mock, mock_client: Mock):
+def test_globus_transfer_get_task(mock_ctx: Mock, mock_client: Mock):
     task_id = str(uuid.uuid4())
     mock_client.get_task.return_value = Mock(
         data={"task_id": task_id, "status": "SUCCEEDED", "files_transferred": 1}
     )
 
-    res = globus_transfer_get_task_progress(
+    res = globus_transfer_get_task(
         task_id=task_id,
         ctx=mock_ctx,
     )
@@ -224,6 +225,28 @@ def test_globus_transfer_get_task_progress(mock_ctx: Mock, mock_client: Mock):
     assert res.task_id == task_id
     assert res.completed is True
     assert res.task["status"] == "SUCCEEDED"
+
+
+def test_globus_transfer_task_list(mock_ctx: Mock, mock_client: Mock):
+    tasks = [
+        {"task_id": str(uuid.uuid4()), "status": "SUCCEEDED"},
+        {"task_id": str(uuid.uuid4()), "status": "ACTIVE"},
+    ]
+    mock_client.task_list.return_value = iter(tasks)
+
+    res = globus_transfer_task_list(limit=10, ctx=mock_ctx)
+
+    mock_client.task_list.assert_called_once_with(limit=10)
+    assert res.offset == 0
+    assert res.limit == 10
+    assert res.data == tasks
+
+
+def test_globus_transfer_task_list_api_error(mock_ctx: Mock, mock_client: Mock):
+    mock_client.task_list.side_effect = GlobusAPIError(r=MagicMock())
+
+    with pytest.raises(ToolError, match="Failed to list transfer tasks"):
+        globus_transfer_task_list(limit=10, ctx=mock_ctx)
 
 
 def test_globus_transfer_list_directory(
