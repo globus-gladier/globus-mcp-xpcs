@@ -8,14 +8,6 @@ class ComputeEndpoint(BaseModel):
     owner_id: str = Field(description="ID of the endpoint owner")
 
 
-class ComputeFunctionRegisterResponse(BaseModel):
-    function_id: str = Field(description="ID of the registered function")
-
-
-class ComputeSubmitResponse(BaseModel):
-    task_id: str = Field(description="ID of the task")
-
-
 class ComputeTask(BaseModel):
     task_id: str = Field(description="ID of the task")
     status: str = Field(description="The status of the task.")
