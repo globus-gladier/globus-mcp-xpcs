@@ -1,6 +1,8 @@
 .PHONY: help
 help:
 	@echo "Available targets:"
+	@echo "  build        - Build the Podman container image"
+	@echo "  run          - Run the Podman container (optional CONFIG_FILE and EXTRA_SERVICES)"
 	@echo "  sync         - Install dependencies"
 	@echo "  format       - Format and fix code"
 	@echo "  format-check - Check code formatting"
@@ -9,6 +11,29 @@ help:
 	@echo "  test         - Run tests"
 	@echo "  coverage     - Run tests with coverage report (70% required)"
 	@echo "  check        - Run all checks (format-check, lint, mypy, test)"
+
+CONTAINER_IMAGE ?= globus-mcp-xpcs:local
+GLOBUS_CLIENT_ID ?=
+GLOBUS_CLIENT_SECRET ?=
+CONFIG_FILE ?=
+EXTRA_SERVICES ?=
+
+ifneq ($(strip $(CONFIG_FILE)),)
+CONFIG_VOLUME = --volume $(abspath $(CONFIG_FILE)):/root/.globus-mcp-xpcs.json:ro,z
+endif
+
+.PHONY: build
+build:
+	podman build --tag $(CONTAINER_IMAGE) .
+
+.PHONY: run
+run:
+	podman run --rm --publish 8000:8000 \
+		$(CONFIG_VOLUME) \
+		--env GLOBUS_CLIENT_ID=$(GLOBUS_CLIENT_ID) \
+		--env GLOBUS_CLIENT_SECRET=$(GLOBUS_CLIENT_SECRET) \
+		--env EXTRA_SERVICES="$(EXTRA_SERVICES)" \
+		$(CONTAINER_IMAGE)
 
 .PHONY: sync
 sync:
@@ -42,3 +67,4 @@ coverage:
 
 .PHONY: check
 check: format-check lint mypy test
+

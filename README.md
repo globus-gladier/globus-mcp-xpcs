@@ -43,7 +43,6 @@ Let us know if you want other boost corr tooling!
 ### Globus Compute
 
 - `list_xpcs_compute_endpoints` - List configured XPCS compute endpoints and allowed basepaths/permissions
-- `globus_compute_get_task_status` - Get status of current compute tasks started with run_xpcs_boost_corr
 - `globus_compute_get_endpoint_status` - Get the status of a configured Globus Compute Endpoint
 - `globus_compute_get_endpoint_metadata` - Get endpoint metadata of a configured Globus Compute Endpoint
 
@@ -94,4 +93,18 @@ credentials via the `GLOBUS_CLIENT_ID` and `GLOBUS_CLIENT_SECRET` environment va
     }
   }
 }
+```
+
+## Running with Podman
+
+Build and run the server with Podman using the Makefile targets:
+
+```sh
+export GLOBUS_CLIENT_ID="my-client-id"
+export GLOBUS_CLIENT_SECRET="my-client-secret"
+export CONFIG_FILE="example-globus-mcp-xpcs-config.json"
+# Adds diagnostic compute endpoint, for testing the compute endpoint
+export EXTRA_SERVICES="diagnostics"
+make build
+make run
 ```

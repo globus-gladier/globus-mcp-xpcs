@@ -1,0 +1,59 @@
+{
+  "DEFAULT_COMPUTE_ENDPOINT": "d88919ea-026a-493e-9124-fe3c46defa54",
+  "COMPUTE_ENDPOINTS": [
+    {
+      "uuid": "d88919ea-026a-493e-9124-fe3c46defa54",
+      "display_name": "Globus Compute Endpoint",
+      "description": "Globus Compute Endpoint for XPCS processing on eagle",
+      "filesystem": "eagle",
+      "allowed_basepaths": [
+        {
+          "path": "/eagle/APSDataProcessing/aps8idi/xpcs_staging/agentic-testing/",
+          "permissions": "rw"
+        },
+        {
+          "path": "/eagle/APSDataProcessing/aps8idi/xpcs_staging/agentic-testing-twotime-src/",
+          "permissions": "r"
+        }
+      ],
+      "config": {
+        "queue": "debug",
+        "walltime": "1:00:00",
+        "nodes_per_block": 1,
+        "max_blocks": 5
+      }
+    },
+    {
+      "uuid": "4b116d3c-1703-4f8f-9f6f-39921e5864df",
+      "display_name": "Compute Tutorial Endpoint",
+      "description": "Globus Tutorial Endpoint for testing.",
+      "filesystem": "compute_tutorial",
+      "allowed_basepaths": [
+        {
+          "path": "/~/",
+          "permissions": "r"
+        }
+      ]
+    }
+  ],
+  "COLLECTIONS": [
+    {
+      "type": "collection",
+      "uuid": "6c54cade-bde5-45c1-bdea-f4bd71dba2cc",
+      "display_name": "Globus Tutorial Endpoint 1",
+      "filesystem": "tutorial",
+      "description": "The Globus Tutorial Endpoint",
+      "collection_basepath": "~/",
+      "allowed_basepaths": [
+        {
+          "path": "/",
+          "permissions": "r"
+        },
+        {
+          "path": "/~/",
+          "permissions": "rw"
+        }
+      ]
+    }
+  ]
+}
