@@ -145,7 +145,7 @@ def run_xpcs_boost_corr(
             description="Enable verbose debug mode for boost corr",
         ),
     ] = False,
-    compute_endpoint_id: Annotated[
+    endpoint_id: Annotated[
         str,
         Field(description="Compute endpoint ID where boost_corr should run"),
     ] = config.DEFAULT_COMPUTE_ENDPOINT,
@@ -154,7 +154,7 @@ def run_xpcs_boost_corr(
 
     This tool submits a list of raw files to a Globus Compute endpoint for processing with the
     boost_corr executable. It returns a list of task UUIDs and a task
-    task_group_id. Use globus_compute_get_task_status with
+    task_group_id. Use the compute task tools with
     task UUIDs from your client-side tracking to monitor progress and retrieve completed task
     results, including output_file.
 
@@ -210,15 +210,15 @@ def run_xpcs_boost_corr(
     first.
     """
     client = get_compute_client(ctx)
-    endpoint_config = config.get_endpoint(compute_endpoint_id)
+    endpoint_config = config.get_endpoint(endpoint_id)
     if endpoint_config is None:
-        raise ToolError(f"Unknown compute endpoint ID '{compute_endpoint_id}'")
+        raise ToolError(f"Unknown compute endpoint ID '{endpoint_id}'")
 
     for raw in raw_files:
-        if not config.compute_path_in_allowed_basepaths(compute_endpoint_id, raw):
+        if not config.compute_path_in_allowed_basepaths(endpoint_id, raw):
             raise ToolError(
                 f"Raw file '{raw}' is not under an allowed basepath for compute endpoint "
-                f"'{compute_endpoint_id}'"
+                f"'{endpoint_id}'"
             )
 
     batch = client.create_batch(user_endpoint_config=endpoint_config["config"])
@@ -236,7 +236,7 @@ def run_xpcs_boost_corr(
         )
 
     try:
-        res = client.batch_run(compute_endpoint_id, batch)
+        res = client.batch_run(endpoint_id, batch)
     except globus_sdk.GlobusAPIError as e:
         raise ToolError(f"Failed to submit task: {e}") from e
 
