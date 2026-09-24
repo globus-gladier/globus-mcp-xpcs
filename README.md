@@ -26,25 +26,40 @@ Let us know if you want other boost corr tooling!
 
 ### XPCS
 
-- `run_xpcs_boost_corr` - Submit a compute function that executes the `boost_corr` executable
-  using one `raw` file and a shared `qmap` input; returns `task_id` and `task_group_id`
-  from the submitted compute job.
+- `run_xpcs_boost_corr` - Submit a batch of Boost Corr compute tasks, one per `raw` file, using a
+  shared `qmap` input; returns `task_ids` and `task_group_id` from the submitted compute job.
 
 ### [Globus Transfer](https://docs.globus.org/api/transfer/)
 
 - `globus_transfer_submit_task` - Submit a transfer task, await completion/timeout, and return status plus recent events
 - `globus_transfer_get_task_events` - Get task events for transfer progress and troubleshooting
-- `globus_transfer_get_task_progress` - Wait for transfer progress and return task status plus recent events
+- `globus_transfer_get_task` - Get status for an individual transfer task
+- `globus_transfer_task_list` - List transfer tasks visible to the current Globus identity
 - `globus_transfer_list_directory` - List directory contents on a collection; `filename_regex`
   filtering applies before `limit` and `offset` pagination; `cached` defaults to `true`
   and can be set to `false` to force a fresh listing
-- `list_xpcs_collections` - List configured XPCS collections and allowed basepaths/permissions
+- `list_collections` - List configured XPCS collections and allowed basepaths/permissions
 
 ### Globus Compute
 
-- `list_xpcs_compute_endpoints` - List configured XPCS compute endpoints and allowed basepaths/permissions
+- `globus_compute_list_endpoints` - List configured XPCS compute endpoints and allowed basepaths/permissions
+- `globus_compute_get_task` - Get status and result for an individual Globus Compute task
+- `globus_compute_get_task_result` - Get the result of a completed Globus Compute task
+- `globus_compute_get_batch` - Get status and results for all tasks in a Globus Compute batch
 - `globus_compute_get_endpoint_status` - Get the status of a configured Globus Compute Endpoint
 - `globus_compute_get_endpoint_metadata` - Get endpoint metadata of a configured Globus Compute Endpoint
+
+### Diagnostics
+
+Not registered by default. Enable with `--services diagnostics` (in addition to the default
+services) or `EXTRA_SERVICES=diagnostics` when running with Podman.
+
+- `diagnostics_run_simple_compute_function` - Run a simple add-two-numbers compute function to
+  verify endpoint configuration and authentication
+- `diagnostics_run_batch_compute_functions` - Submit a batch of `add_numbers` or `coin_flip`
+  diagnostic tasks (`num_tasks` configurable) to a compute endpoint
+- `diagnostics_run_coin_flip_exception` - Submit a compute function that randomly succeeds or
+  raises an exception, for testing failure handling
 
 ## Client Configuration
 
@@ -68,7 +83,7 @@ Install the latest server (supports Python 3.12 or later), set your secrets,
 and run the service:
 
 ```
-pip install globus-mcp-server
+pip install globus-mcp-xpcs
 export GLOBUS_CLIENT_ID="my-client-id"
 export GLOBUS_CLIENT_SECRET="my-client-secret"
 globus-mcp-xpcs
