@@ -1,4 +1,12 @@
+from enum import Enum
+
 from pydantic import BaseModel, Field, JsonValue
+
+
+class TaskStatus(str, Enum):
+    SUCCEEDED = "succeeded"
+    PENDING = "pending"
+    FAILED = "failed"
 
 
 class ComputeEndpoint(BaseModel):
@@ -10,9 +18,9 @@ class ComputeEndpoint(BaseModel):
 
 class ComputeTask(BaseModel):
     task_id: str = Field(description="ID of the task")
-    status: str = Field(description="The status of the task.")
+    status: TaskStatus = Field(description="The status of the task.")
     result: JsonValue = Field(
-        description="When the task status is 'success', this will contain the task result.",
+        description="When the task status is 'succeeded', this will contain the task result.",
     )
     exception: str | None = Field(
         default=None,

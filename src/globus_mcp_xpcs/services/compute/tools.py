@@ -1,4 +1,3 @@
-import concurrent.futures
 import logging
 import traceback
 from collections.abc import Callable
@@ -22,9 +21,19 @@ from globus_mcp_xpcs.services.compute.schemas import (
     ComputeEndpointStatus,
     ComputeTask,
     ComputeTaskBatchProgress,
+    TaskStatus,
 )
 
 log = logging.getLogger(__name__)
+
+_RAW_STATUS_TO_TASK_STATUS = {
+    "success": TaskStatus.SUCCEEDED,
+    "failed": TaskStatus.FAILED,
+}
+
+
+def _normalize_task_status(raw_status: str) -> TaskStatus:
+    return _RAW_STATUS_TO_TASK_STATUS.get(raw_status, TaskStatus.PENDING)
 
 
 @lru_cache
@@ -54,7 +63,7 @@ def globus_compute_get_task(
         log.debug("Task data for task_id %s: %s", task_id, task_data)
         return ComputeTask(
             task_id=task_id,
-            status=str(task_data.get("status", "")),
+            status=_normalize_task_status(str(task_data.get("status", ""))),
             result=task_data.get("result"),
             exception=task_data.get("exception"),
         )
@@ -78,7 +87,7 @@ def globus_compute_get_task_result(
 
     return ComputeTask(
         task_id=task_id,
-        status="failed" if exception else "success",
+        status=TaskStatus.FAILED if exception else TaskStatus.SUCCEEDED,
         result=task_result,
         exception=exception,
     )
@@ -95,29 +104,39 @@ def globus_compute_get_batch(
         with Executor(client=client, task_group_id=batch_id) as gce:
             futures = list(gce.reload_tasks())
             tasks = []
-            for f in concurrent.futures.as_completed(futures):
+            for f in futures:
                 future = cast(Any, f)
-                done = f.done()
-                if done:
-                    try:
-                        task_result = f.result()
-                        exception = None
-                    except Exception:
-                        exception = traceback.format_exc()
-                        task_result = None
+                if not future.done():
+                    tasks.append(
+                        ComputeTask(
+                            task_id=str(future.task_id),
+                            status=TaskStatus.PENDING,
+                            result=None,
+                            exception=None,
+                        )
+                    )
+                    continue
+                try:
+                    task_result = f.result()
+                    exception = None
+                except Exception:
+                    exception = traceback.format_exc()
+                    task_result = None
                 tasks.append(
                     ComputeTask(
                         task_id=str(future.task_id),
-                        status=str(future.status),
+                        status=TaskStatus.FAILED if exception else TaskStatus.SUCCEEDED,
                         result=task_result,
                         exception=exception,
                     )
                 )
+            completed_tasks = sum(
+                1 for t in tasks if t.status in {TaskStatus.SUCCEEDED, TaskStatus.FAILED}
+            )
             return ComputeTaskBatchProgress(
                 total_tasks=len(futures),
-                completed_tasks=sum(1 for t in tasks if t.status in {"success", "failed"}),
-                pending_tasks=len(futures)
-                - sum(1 for t in tasks if t.status in {"success", "failed"}),
+                completed_tasks=completed_tasks,
+                pending_tasks=len(futures) - completed_tasks,
                 tasks=tasks,
             )
     except globus_sdk.GlobusAPIError as e:

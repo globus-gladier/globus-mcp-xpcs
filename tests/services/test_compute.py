@@ -1,4 +1,5 @@
 import uuid
+from typing import Any
 from unittest.mock import MagicMock, Mock, patch
 
 import pytest
@@ -12,8 +13,10 @@ from globus_mcp_xpcs.context import GlobusContext
 from globus_mcp_xpcs.server import service_registry
 from globus_mcp_xpcs.services.compute.client import get_compute_client
 from globus_mcp_xpcs.services.compute.registry import register_compute
+from globus_mcp_xpcs.services.compute.schemas import TaskStatus
 from globus_mcp_xpcs.services.compute.tools import (
     ALL_COMPUTE_TOOLS,
+    globus_compute_get_batch,
     globus_compute_get_endpoint_metadata,
     globus_compute_get_endpoint_status,
 )
@@ -55,6 +58,50 @@ def test_get_compute_client(mock_ctx: Mock):
 
     client_2 = get_compute_client(mock_ctx)
     assert client_2 is client, "Client should be cached"
+
+
+def _make_future(
+    task_id: str, done: bool, result: Any = None, exception: BaseException | None = None
+):
+    future = Mock()
+    future.task_id = task_id
+    future.done.return_value = done
+    if exception is not None:
+        future.result.side_effect = exception
+    else:
+        future.result.return_value = result
+    return future
+
+
+def test_globus_compute_get_batch(mock_ctx: Mock, mock_client: Mock):
+    batch_id = str(uuid.uuid4())
+    pending_future = _make_future("task-pending", done=False)
+    succeeded_future = _make_future("task-succeeded", done=True, result=7)
+    failed_future = _make_future("task-failed", done=True, exception=RuntimeError("boom"))
+
+    mock_executor = Mock()
+    mock_executor.reload_tasks.return_value = [pending_future, succeeded_future, failed_future]
+    mock_executor.__enter__ = Mock(return_value=mock_executor)
+    mock_executor.__exit__ = Mock(return_value=False)
+
+    with patch("globus_mcp_xpcs.services.compute.tools.Executor", return_value=mock_executor):
+        res = globus_compute_get_batch(batch_id=batch_id, ctx=mock_ctx)
+
+    assert res.total_tasks == 3
+    assert res.completed_tasks == 2
+    assert res.pending_tasks == 1
+
+    tasks_by_id = {task.task_id: task for task in res.tasks}
+    assert tasks_by_id["task-pending"].status == TaskStatus.PENDING
+    assert tasks_by_id["task-pending"].result is None
+    assert tasks_by_id["task-pending"].exception is None
+
+    assert tasks_by_id["task-succeeded"].status == TaskStatus.SUCCEEDED
+    assert tasks_by_id["task-succeeded"].result == 7
+
+    assert tasks_by_id["task-failed"].status == TaskStatus.FAILED
+    assert tasks_by_id["task-failed"].result is None
+    assert "boom" in (tasks_by_id["task-failed"].exception or "")
 
 
 def test_globus_compute_get_endpoint_status(mock_ctx: Mock, mock_client: Mock):
